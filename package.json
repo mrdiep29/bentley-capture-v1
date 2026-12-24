@@ -1,6 +1,6 @@
 {
   "name": "bentley-capture-v1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bentley Capture V1 - Phần mềm chụp ảnh và chú thích màn hình chuyên nghiệp",
   "main": "main.js",
   "scripts": {
@@ -62,7 +62,21 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Bentley Capture V1"
-    }
-  }
+      "shortcutName": "Bentley Capture V1",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    },
+    "extraResources": [
+      {
+        "from": "build",
+        "to": "build",
+        "filter": [
+          "*.ico",
+          "*.png"
+        ]
+      }
+    ]
+  },
+  "author": "Bentley"
 }

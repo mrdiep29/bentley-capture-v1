@@ -28,23 +28,42 @@ if (!gotLock) {
   app.quit();
 }
 
-function createTrayIcon() {
-  const strokeColor = process.platform === 'darwin' ? '#000000' : '#ffffff';
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
-      <path d="M4 16v2a2 2 0 0 0 2 2h2"/>
-      <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
-      <path d="M16 20h2a2 2 0 0 0 2-2v-2"/>
-      <circle cx="12" cy="12" r="3"/>
-    </svg>
-  `;
-  const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
-  const img = nativeImage.createFromDataURL(dataUrl).resize({ width: 18, height: 18 });
-  if (process.platform === 'darwin') {
-    img.setTemplateImage(true);
+// Trỏ đúng thư mục icon cả khi chạy dev lẫn khi đã đóng gói (nằm ngoài app.asar)
+function getAssetPath(filename) {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'build', filename);
   }
-  return img;
+  return path.join(__dirname, 'build', filename);
+}
+
+function getNotificationIcon() {
+  const iconFile = process.platform === 'win32' ? 'icon.ico' : 'icon.png';
+  const iconPath = getAssetPath(iconFile);
+  return fs.existsSync(iconPath) ? iconPath : undefined;
+}
+
+function createTrayIcon() {
+  if (process.platform === 'win32') {
+    // Ưu tiên tray-icon.ico (chỉ gồm biểu tượng màn hình + máy ảnh, rõ nét ở cỡ 16-24px)
+    const trayIco = getAssetPath('tray-icon.ico');
+    if (fs.existsSync(trayIco)) {
+      return trayIco;
+    }
+    const fallbackIco = getAssetPath('icon.ico');
+    if (fs.existsSync(fallbackIco)) {
+      return fallbackIco;
+    }
+  }
+
+  // macOS Menu Bar: dùng icon màu thu gọn (không bật TemplateImage để giữ nguyên màu xanh)
+  const trayPng = getAssetPath('tray-icon.png');
+  const fallbackPng = getAssetPath('icon.png');
+  const targetPath = fs.existsSync(trayPng) ? trayPng : fallbackPng;
+  const img = nativeImage.createFromPath(targetPath);
+  if (!img.isEmpty()) {
+    return img.resize({ width: 18, height: 18, quality: 'best' });
+  }
+  return targetPath;
 }
 
 function buildTrayMenu() {
@@ -145,6 +164,7 @@ async function startCapture() {
       frame: false,
       transparent: true,
       backgroundColor: '#00000000',
+      icon: getNotificationIcon(),
       resizable: false,
       movable: false,
       minimizable: false,
@@ -217,6 +237,7 @@ ipcMain.handle('copy-image', async (_event, dataUrl) => {
     new Notification({
       title: APP_NAME,
       body: 'Đã sao chép ảnh vào Clipboard. Dán ngay bằng Ctrl+V / Cmd+V.',
+      icon: getNotificationIcon(),
       silent: true
     }).show();
   }
@@ -254,6 +275,7 @@ ipcMain.handle('save-image', async (_event, dataUrl) => {
     new Notification({
       title: `${APP_NAME} - Đã lưu ảnh`,
       body: path.basename(filePath),
+      icon: getNotificationIcon(),
       silent: true
     }).show();
   }
@@ -261,6 +283,9 @@ ipcMain.handle('save-image', async (_event, dataUrl) => {
 });
 
 app.whenReady().then(() => {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.bentley.capture.v1');
+  }
   if (process.platform === 'darwin' && app.dock) {
     app.dock.hide();
   }
