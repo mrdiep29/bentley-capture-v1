@@ -1,0 +1,245 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+#stageCanvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: crosshair;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.size-badge {
+  position: fixed;
+  z-index: 20;
+  background: rgba(24, 24, 27, 0.88);
+  color: #f4f4f5;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.text-editor {
+  position: fixed;
+  z-index: 40;
+  min-width: 80px;
+  min-height: 28px;
+  padding: 2px 6px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px dashed #2563eb;
+  border-radius: 4px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: pre;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.toolbar-wrap {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.toolbar {
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.style-row {
+  padding-top: 4px;
+  border-top: 1px solid #f1f5f9;
+  gap: 8px;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: #e2e8f0;
+  margin: 0 4px;
+}
+
+.tool-btn,
+.action-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #1f2937;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tool-btn svg,
+.action-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool-btn:hover,
+.action-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.tool-btn.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.tool-btn.text-btn {
+  width: auto;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.action-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.action-btn.primary-copy {
+  background: #1d6ce0;
+  color: #ffffff;
+}
+
+.action-btn.primary-copy:hover {
+  background: #1558bd;
+}
+
+.action-btn.danger-close {
+  color: #dc2626;
+}
+
+.action-btn.danger-close:hover {
+  background: #fee2e2;
+}
+
+.color-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.color-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.18);
+  background: var(--c);
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  transition: transform 0.1s ease;
+}
+
+.color-dot:hover {
+  transform: scale(1.12);
+}
+
+.color-dot.active {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #2563eb;
+}
+
+.color-dot.light-dot {
+  border-color: #94a3b8;
+}
+
+.size-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.size-btn {
+  width: 28px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.size-btn:hover {
+  background: #f1f5f9;
+}
+
+.size-btn.active {
+  background: #dbeafe;
+}
+
+.size-btn .line-sample {
+  width: 100%;
+  border-radius: 99px;
+  background: #1f2937;
+  display: block;
+}
+
+.size-btn.active .line-sample {
+  background: #1d4ed8;
+}
+
+.tooltip-bar {
+  background: rgba(24, 24, 27, 0.92);
+  color: #f8fafc;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+  pointer-events: none;
+}

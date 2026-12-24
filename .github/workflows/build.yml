@@ -1,0 +1,32 @@
+name: Build Bentley Capture V1 (.exe & .dmg)
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact_name: Bentley-Capture-V1-macOS-Intel-dmg
+            cmd: npm run build:mac
+          - os: windows-latest
+            artifact_name: Bentley-Capture-V1-Windows-exe
+            cmd: npm run build:win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            dist/*.dmg
+            dist/*.exe

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bentley Capture V1</title>
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <canvas id="stageCanvas"></canvas>
+
+  <!-- Nhãn kích thước vùng chọn (VD: 1280 × 419) -->
+  <div id="sizeBadge" class="size-badge hidden">0 × 0</div>
+
+  <!-- Khung nhập chữ trực tiếp trên ảnh -->
+  <textarea id="textEditor" class="text-editor hidden" rows="1" spellcheck="false" placeholder="Nhập chữ..."></textarea>
+
+  <!-- Thanh công cụ nổi -->
+  <div id="toolbarWrap" class="toolbar-wrap hidden">
+    <div id="toolbar" class="toolbar">
+      <!-- Hàng 1: Các công cụ vẽ & thao tác -->
+      <div class="toolbar-row tools-row">
+        <button class="tool-btn" data-tool="select" data-tip="Chọn & di chuyển đối tượng (V)">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>
+        </button>
+
+        <button class="tool-btn" data-tool="pen" data-tip="Bút vẽ tự do (P)">
+          <svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        </button>
+
+        <button class="tool-btn" data-tool="line" data-tip="Đường thẳng (L) - Giữ Shift để khóa góc">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+        </button>
+
+        <button class="tool-btn active" data-tool="arrow" data-tip="Mũi tên chỉ dẫn (A)">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg>
+        </button>
+
+        <button class="tool-btn" data-tool="rect" data-tip="Khung hình chữ nhật (R)">
+          <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+        </button>
+
+        <button class="tool-btn" data-tool="ellipse" data-tip="Khung hình tròn / Elip (O)">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg>
+        </button>
+
+        <button class="tool-btn" data-tool="highlighter" data-tip="Bút đánh dấu Highlight (H)">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 11l6-6 4 4-6 6-4-4Z" fill="#facc15" stroke="#1f2937"/>
+            <path d="M9 11l-4 4v4h4l4-4"/>
+            <line x1="4" y1="21" x2="14" y2="21"/>
+          </svg>
+        </button>
+
+        <button class="tool-btn text-btn" data-tool="text" data-tip="Thêm văn bản (T)">
+          <span>Text</span>
+        </button>
+
+        <button class="tool-btn" data-tool="step" data-tip="Đánh số thứ tự 1, 2, 3... (N)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" fill="#1f2937" stroke="none"/>
+            <text x="12" y="16" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="Roboto, sans-serif" stroke="none">1</text>
+          </svg>
+        </button>
+
+        <button class="tool-btn" data-tool="mosaic" data-tip="Làm mờ / Che thông tin nhạy cảm (M)">
+          <svg viewBox="0 0 24 24" stroke="none">
+            <rect x="4" y="4" width="5" height="5" fill="#1f2937"/>
+            <rect x="14" y="4" width="5" height="5" fill="#1f2937"/>
+            <rect x="9" y="9" width="5" height="5" fill="#1f2937"/>
+            <rect x="4" y="14" width="5" height="5" fill="#1f2937"/>
+            <rect x="14" y="14" width="5" height="5" fill="#1f2937"/>
+            <rect x="9" y="4" width="5" height="5" fill="#cbd5e1"/>
+            <rect x="4" y="9" width="5" height="5" fill="#cbd5e1"/>
+            <rect x="14" y="9" width="5" height="5" fill="#cbd5e1"/>
+            <rect x="9" y="14" width="5" height="5" fill="#cbd5e1"/>
+          </svg>
+        </button>
+
+        <span class="divider"></span>
+
+        <button class="action-btn" id="btnUndo" disabled data-tip="Hoàn tác (Ctrl+Z)">
+          <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+
+        <button class="action-btn" id="btnRedo" disabled data-tip="Làm lại (Ctrl+Y)">
+          <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        </button>
+
+        <span class="divider"></span>
+
+        <button class="action-btn primary-copy" id="btnCopy" data-tip="Sao chép để dán vào chat (Enter hoặc Ctrl+C)">
+          <svg viewBox="0 0 24 24">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </button>
+
+        <button class="action-btn" id="btnSave" data-tip="Lưu ảnh PNG vào máy (Ctrl+S)">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+        </button>
+
+        <button class="action-btn danger-close" id="btnClose" data-tip="Hủy chụp (Esc)">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Hàng 2: Chọn màu sắc & độ dày nét -->
+      <div class="toolbar-row style-row">
+        <div class="color-group">
+          <button class="color-dot active" data-color="#e53935" style="--c:#e53935" data-tip="Màu đỏ"></button>
+          <button class="color-dot" data-color="#fb8c00" style="--c:#fb8c00" data-tip="Màu cam"></button>
+          <button class="color-dot" data-color="#fdd835" style="--c:#fdd835" data-tip="Màu vàng"></button>
+          <button class="color-dot" data-color="#43a047" style="--c:#43a047" data-tip="Màu xanh lá"></button>
+          <button class="color-dot" data-color="#1e88e5" style="--c:#1e88e5" data-tip="Màu xanh dương"></button>
+          <button class="color-dot" data-color="#212121" style="--c:#212121" data-tip="Màu đen"></button>
+          <button class="color-dot light-dot" data-color="#ffffff" style="--c:#ffffff" data-tip="Màu trắng"></button>
+        </div>
+
+        <span class="divider"></span>
+
+        <div class="size-group">
+          <button class="size-btn" data-size="2" data-tip="Nét mảnh">
+            <span class="line-sample" style="height: 2px;"></span>
+          </button>
+          <button class="size-btn active" data-size="4" data-tip="Nét vừa">
+            <span class="line-sample" style="height: 4px;"></span>
+          </button>
+          <button class="size-btn" data-size="7" data-tip="Nét đậm">
+            <span class="line-sample" style="height: 7px;"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tooltip mô tả phím tắt -->
+    <div id="tooltipBar" class="tooltip-bar">Sao chép để dán vào chat (Enter hoặc Ctrl+C)</div>
+  </div>
+
+  <script src="overlay.js"></script>
+</body>
+</html>
