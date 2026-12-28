@@ -11,7 +11,8 @@ const {
   nativeImage,
   dialog,
   systemPreferences,
-  Notification
+  Notification,
+  shell
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -55,13 +56,18 @@ function createTrayIcon() {
     }
   }
 
-  // macOS Menu Bar: dùng icon màu thu gọn (không bật TemplateImage để giữ nguyên màu xanh)
+  // macOS Menu Bar: tạo ảnh đa độ phân giải 1x (18px) & 2x (36px) sắc nét trên màn Retina / Liquid Retina
   const trayPng = getAssetPath('tray-icon.png');
   const fallbackPng = getAssetPath('icon.png');
   const targetPath = fs.existsSync(trayPng) ? trayPng : fallbackPng;
-  const img = nativeImage.createFromPath(targetPath);
-  if (!img.isEmpty()) {
-    return img.resize({ width: 18, height: 18, quality: 'best' });
+  const baseImg = nativeImage.createFromPath(targetPath);
+  if (!baseImg.isEmpty()) {
+    const icon1x = baseImg.resize({ width: 18, height: 18, quality: 'best' });
+    const icon2x = baseImg.resize({ width: 36, height: 36, quality: 'best' });
+    const multi = nativeImage.createEmpty();
+    multi.addRepresentation({ scaleFactor: 1.0, width: 18, height: 18, buffer: icon1x.toPNG() });
+    multi.addRepresentation({ scaleFactor: 2.0, width: 36, height: 36, buffer: icon2x.toPNG() });
+    return multi;
   }
   return targetPath;
 }
@@ -112,12 +118,18 @@ async function startCapture() {
   if (process.platform === 'darwin') {
     const status = systemPreferences.getMediaAccessStatus('screen');
     if (status === 'denied') {
-      dialog.showMessageBox({
+      const { response } = await dialog.showMessageBox({
         type: 'warning',
         title: 'Cần cấp quyền Ghi màn hình (Screen Recording)',
-        message:
-          `Vui lòng vào System Settings → Privacy & Security → Screen Recording, bật quyền cho ${APP_NAME} rồi mở lại ứng dụng.`
+        message: `${APP_NAME} chưa có quyền Ghi màn hình.`,
+        detail: `Vào System Settings → Privacy & Security → Screen Recording, bật quyền cho ${APP_NAME} rồi khởi động lại ứng dụng.`,
+        buttons: ['Mở Cài đặt hệ thống', 'Đóng'],
+        defaultId: 0,
+        cancelId: 1
       });
+      if (response === 0) {
+        shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');
+      }
       return;
     }
   }

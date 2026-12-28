@@ -3,30 +3,50 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Chon nen tang can dong goi"
+        required: true
+        default: "mac"
+        type: choice
+        options:
+          - mac
+          - win
+          - all
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            artifact_name: Bentley-Capture-V1-macOS-Intel-dmg
-            cmd: npx electron-builder --mac dmg --x64 --publish never
-          - os: windows-latest
-            artifact_name: Bentley-Capture-V1-Windows-exe
-            cmd: npx electron-builder --win nsis --x64 --publish never
-    runs-on: ${{ matrix.os }}
+  build-mac-universal:
+    if: ${{ github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'mac' }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install
-      - run: ${{ matrix.cmd }}
+      - run: npx electron-builder --mac dmg --universal --publish never
+      - name: Verify Universal binary (x86_64 + arm64)
+        run: |
+          APP_BIN=$(find dist -path "*/Contents/MacOS/Bentley Capture V1" | head -n 1)
+          echo "Binary: $APP_BIN"
+          lipo -archs "$APP_BIN"
+          ls -lh dist/*.dmg
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact_name }}
-          path: |
-            dist/*.dmg
-            dist/*.exe
+          name: Bentley-Capture-V1-macOS-Universal-dmg
+          path: dist/*.dmg
+
+  build-win:
+    if: ${{ github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'win' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bentley-Capture-V1-Windows-exe
+          path: dist/*.exe

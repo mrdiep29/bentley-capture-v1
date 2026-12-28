@@ -1,12 +1,14 @@
 {
   "name": "bentley-capture-v1",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Bentley Capture V1 - Phần mềm chụp ảnh và chú thích màn hình chuyên nghiệp",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:mac": "electron-builder --mac dmg --x64",
-    "build:win": "electron-builder --win nsis --x64"
+    "build:mac": "electron-builder --mac dmg --universal --publish never",
+    "build:mac:intel": "electron-builder --mac dmg --x64 --publish never",
+    "build:mac:silicon": "electron-builder --mac dmg --arm64 --publish never",
+    "build:win": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {},
   "devDependencies": {
@@ -29,14 +31,16 @@
     "mac": {
       "icon": "build/icon.png",
       "category": "public.app-category.productivity",
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
       "target": [
         {
           "target": "dmg",
           "arch": [
-            "x64"
+            "universal"
           ]
         }
       ],
+      "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "extendInfo": {
